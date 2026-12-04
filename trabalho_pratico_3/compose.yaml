@@ -1,0 +1,39 @@
+# compose.yaml: banco PostgreSQL e aplicação PsiDoc.
+# O banco também pode ser local ou na nuvem, e a aplicação também pode rodar
+# na máquina com `uv run` (veja o README).
+#
+#   docker compose up -d                          # banco e aplicação
+#   docker compose up -d db                       # só o banco
+#   docker compose exec app psidoc banco criar    # CLI dentro do contêiner
+#   docker compose exec app psidoc banco povoar   # carga dos dados do TP2
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${PGDATABASE}
+      POSTGRES_USER: ${PGUSER}
+      POSTGRES_PASSWORD: ${PGPASSWORD}
+    ports:
+      - "${PGPORT:-5432}:5432" # para a aplicação que roda na máquina
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
+      interval: 5s
+      retries: 10
+
+  # a API fica no ar na porta 8000; a CLI roda no mesmo contêiner com `exec`
+  app:
+    build: .
+    env_file: .env
+    environment:
+      PGHOST: db # dentro do Compose, o banco é achado pelo nome do serviço
+      PGPORT: "5432" # porta interna do contêiner, não a publicada
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy # espera o banco aceitar conexões
+
+volumes:
+  pgdata:

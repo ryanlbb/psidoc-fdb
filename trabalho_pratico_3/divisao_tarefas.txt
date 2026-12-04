@@ -1,0 +1,24 @@
+Equipe:
+1. Ryan Levy Bizerra Pimentel (582277)
+2. Ryan Lopes Braga Brito (578267)
+3. Guilherme Marques Ramos de Souza (580992)
+
+Divisão de tarefas:
+
+1. Ryan Pimentel:
+- Adaptação do esquema e dos dados iniciais do TP2 para chaves substitutas com IDENTITY e criação/povoamento transacional do banco
+- Validação de entradas com Pydantic e mensagens de erro em português
+- CRUD completo de endereços e especialidades (SQL, repositório e serviço)
+- Testes de banco e validação
+
+2. Ryan Lopes:
+- Configuração do projeto com uv, variáveis de ambiente no .env e pool de conexões com Psycopg 3
+- CRUD de pacientes com busca por id ou CPF e tradução dos erros de integridade do PostgreSQL
+- Operações transacionais de agendamento, cancelamento e registro de atendimento
+- Testes de repositórios e serviços contra o PostgreSQL
+
+3. Guilherme Marques:
+- Consultas SQL de relatórios e visões do TP2 parametrizadas na aplicação (incluindo LEFT JOIN, GROUP BY e HAVING)
+- Interface de linha de comando com argparse e API web com FastAPI
+- Configuração do Dockerfile e Docker Compose com verificação de saúde do banco
+- Testes da CLI e da API e elaboração do README

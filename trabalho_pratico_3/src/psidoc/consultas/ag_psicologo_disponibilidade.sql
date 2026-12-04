@@ -1,0 +1,4 @@
+SELECT u.id, u.esta_ativo
+  FROM disponibilidade_agenda d
+  JOIN usuario u ON u.id = d.psicologo_id
+ WHERE d.id = %(disponibilidade_id)s

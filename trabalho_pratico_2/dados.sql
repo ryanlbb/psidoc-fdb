@@ -541,8 +541,8 @@ COMMIT;
 
 -- ============================================================================
 -- consultas uteis do sistema (item 'c' do edital do professor)
--- criamos 8 consultas relacionais para cobrir todas as clausulas obrigatorias:
--- funcoes agregadas, subqueries aninhadas, inner/left joins, group by, having e in.
+-- criamos 10 consultas relacionais para cobrir todas as clausulas obrigatorias:
+-- funcoes agregadas, subqueries aninhadas, inner/left joins, group by, having, in e uso das visoes.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -700,3 +700,43 @@ FROM paciente p
 WHERE p.data_nascimento > CURRENT_DATE - INTERVAL '18 years'
 GROUP BY p.id_paciente, p.nome, p.data_nascimento
 ORDER BY idade, p.nome;
+
+-- ----------------------------------------------------------------------------
+-- consulta 9: resumo de atendimentos e pendencias por especialidade (usando v_agenda_detalhada)
+-- utiliza a visao v_agenda_detalhada para consolidar total de agendamentos, sessoes concluidas,
+-- presencas sem evolucao registrada e receita recebida/em aberto por especialidade.
+-- clausulas: consulta sobre visao, count com filter, sum com filter, group by e order by.
+-- ----------------------------------------------------------------------------
+SELECT especialidade,
+       COUNT(*)                                                                  AS total_agendamentos,
+       COUNT(*) FILTER (WHERE status_agendamento = 'CONCLUIDO')                  AS concluidos,
+       COUNT(*) FILTER (WHERE status_presenca = 'PRESENTE' AND NOT possui_evolucao)
+                                                                                 AS presentes_sem_evolucao,
+       COALESCE(SUM(valor_cobrado) FILTER (WHERE status_pagamento = 'PAGO'), 0)  AS receita_paga,
+       COALESCE(SUM(valor_cobrado)
+                FILTER (WHERE status_pagamento IN ('PENDENTE', 'ATRASADO')), 0)  AS receita_em_aberto
+FROM v_agenda_detalhada
+GROUP BY especialidade
+ORDER BY total_agendamentos DESC, especialidade;
+
+-- ----------------------------------------------------------------------------
+-- consulta 10: fechamento financeiro mensal por psicologo com CRP (usando v_financeiro_mensal_psicologo)
+-- cruza a visao v_financeiro_mensal_psicologo com a tabela psicologo para exibir o numero do CRP
+-- e comparar faturamento recebido, valores a receber, ticket medio e percentual recebido por mes.
+-- clausulas: inner join com visao, to_char, filtro where e ordenacao composta.
+-- ----------------------------------------------------------------------------
+SELECT to_char(f.mes_referencia, 'YYYY-MM')     AS mes,
+       f.psicologo,
+       p.numero_crp,
+       f.sessoes_concluidas,
+       f.sessoes_canceladas,
+       f.valor_recebido,
+       (f.valor_pendente + f.valor_atrasado)    AS total_a_receber,
+       f.ticket_medio,
+       f.percentual_recebido
+FROM v_financeiro_mensal_psicologo f
+         JOIN psicologo p ON p.id_usuario = f.id_psicologo
+WHERE f.valor_recebido > 0
+   OR f.valor_atrasado > 0
+   OR f.valor_pendente > 0
+ORDER BY f.mes_referencia DESC, f.valor_recebido DESC, total_a_receber DESC;

@@ -106,11 +106,11 @@ create table vinculo_paciente_responsavel
     parentesco     parentesco not null,
     -- chave primaria composta pelos dois ids pra nao cadastrar o mesmo vinculo duplicado
     constraint pk_vinculo_paciente_responsavel primary key (id_paciente, id_responsavel),
-    -- se o paciente ou responsavel for excluido, apaga a ligacao em cascata
+    -- impede excluir paciente ou responsavel se houver vinculo cadastrado (evita remocao em cascata)
     constraint fk_vpr_paciente foreign key (id_paciente)
-        references paciente (id_paciente) on delete cascade,
+        references paciente (id_paciente) on delete restrict,
     constraint fk_vpr_responsavel foreign key (id_responsavel)
-        references responsavel_legal (id_responsavel) on delete cascade
+        references responsavel_legal (id_responsavel) on delete restrict
 );
 
 -- ryan lopes
@@ -145,9 +145,9 @@ create table psicologo
     constraint pk_psicologo primary key (id_usuario),
     -- crp unico por psicologo
     constraint uq_psicologo_crp unique (numero_crp),
-    -- se o usuario for apagado, o psicologo e removido em cascata
+    -- impede apagar usuario enquanto existir registro de psicologo vinculado
     constraint fk_psicologo_usuario foreign key (id_usuario)
-        references usuario (id_usuario) on delete cascade
+        references usuario (id_usuario) on delete restrict
 );
 
 -- gestor: quem cuida da clinica, tb especializa usuario
@@ -156,7 +156,7 @@ create table gestor
     id_usuario uuid not null,
     constraint pk_gestor primary key (id_usuario),
     constraint fk_gestor_usuario foreign key (id_usuario)
-        references usuario (id_usuario) on delete cascade
+        references usuario (id_usuario) on delete restrict
 );
 
 -- catalogo de especialidades que a clinica atende
@@ -322,22 +322,6 @@ create role psidoc_leitor login password 'leitor'
 revoke all on database psidoc from public;
 alter database psidoc owner to psidoc_admin;
 alter schema public owner to psidoc_admin;
-
--- permissoes do leitor
-grant connect on database psidoc to psidoc_leitor;
-revoke all on schema public from public;
-grant usage on schema public to psidoc_leitor;
-grant select on all tables in schema public to psidoc_leitor;
-
--- protecao onde o leitor nao pode ver a coluna de senha da tabela usuario
-revoke select on usuario from psidoc_leitor;
-grant select (id_usuario, nome, email, cpf, telefone, esta_ativo, criado_em, atualizado_em)
-    on usuario to psidoc_leitor;
-
-alter default privileges for role psidoc_admin in schema public
-    grant select on tables to psidoc_leitor;
-
-alter role psidoc_leitor set default_transaction_read_only = on;
 
 -- guilherme marques
 
@@ -547,3 +531,20 @@ $$
             end loop;
     end
 $$;
+
+-- permissoes do leitor (aplicadas apos criar tabelas e visoes e transferir a posse,
+-- garantindo acesso de leitura tanto as tabelas quanto as visoes)
+grant connect on database psidoc to psidoc_leitor;
+revoke all on schema public from public;
+grant usage on schema public to psidoc_leitor;
+grant select on all tables in schema public to psidoc_leitor;
+
+-- protecao onde o leitor nao pode ver a coluna de senha da tabela usuario
+revoke select on usuario from psidoc_leitor;
+grant select (id_usuario, nome, email, cpf, telefone, esta_ativo, criado_em, atualizado_em)
+    on usuario to psidoc_leitor;
+
+alter default privileges for role psidoc_admin in schema public
+    grant select on tables to psidoc_leitor;
+
+alter role psidoc_leitor set default_transaction_read_only = on;

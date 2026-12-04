@@ -57,13 +57,11 @@ def test_paciente_repositorio_e_filtros(conn):
     assert repo.obter_por_cpf("52998224725") == criado
     assert repo.id_por_cpf("52998224725") == 15
 
-    # Escapa curinga % no filtro de nome
     assert repo.buscar(nome="%", limite=20, offset=0) == []
     assert [p.id for p in repo.buscar(nome="Clara Nunes", limite=20, offset=0)] == [15]
 
 
 def test_traducao_restricoes_check_unique_e_fk(conn):
-    # CHECK direta de UF na tabela endereco
     with pytest.raises(errors.CheckViolation) as exc_ck:
         with conn.transaction():
             conn.execute(
@@ -74,7 +72,6 @@ def test_traducao_restricoes_check_unique_e_fk(conn):
     assert isinstance(err, DadosInvalidos)
     assert "2 letras maiúsculas" in str(err)
 
-    # UNIQUE na especialidade
     esp_repo = EspecialidadeRepositorio(conn)
     with pytest.raises(errors.UniqueViolation) as exc_uq:
         with conn.transaction():
@@ -83,7 +80,6 @@ def test_traducao_restricoes_check_unique_e_fk(conn):
     assert isinstance(err_uq, Duplicidade)
     assert "especialidade" in str(err_uq).lower()
 
-    # FK (ON DELETE RESTRICT -> RestrictViolation) ao remover especialidade vinculada a psicólogo
     with pytest.raises((errors.ForeignKeyViolation, errors.RestrictViolation)) as exc_fk:
         with conn.transaction():
             esp_repo.remover(1)

@@ -1,6 +1,3 @@
--- Dados iniciais do TP2 (PsiDoc), preservando todos os registros e ids conhecidos
--- com OVERRIDING SYSTEM VALUE e ajuste posterior das sequências IDENTITY via setval.
-
 INSERT INTO usuario (id, nome, email, cpf, telefone, senha, esta_ativo, criado_em)
 OVERRIDING SYSTEM VALUE
 VALUES (1, 'Helena Cavalcante Lima', 'helena.lima@psidoc.com.br', '15881399803',
@@ -356,7 +353,6 @@ UPDATE paciente
    SET telefone = '(88) 99999-0014'
  WHERE id = 14;
 
--- Ajusta todas as sequências IDENTITY após a carga com ids explícitos
 SELECT setval(pg_get_serial_sequence('usuario', 'id'), (SELECT MAX(id) FROM usuario));
 SELECT setval(pg_get_serial_sequence('especialidade', 'id'), (SELECT MAX(id) FROM especialidade));
 SELECT setval(pg_get_serial_sequence('vinculo_especialidade_psicologo', 'id'), (SELECT MAX(id) FROM vinculo_especialidade_psicologo));

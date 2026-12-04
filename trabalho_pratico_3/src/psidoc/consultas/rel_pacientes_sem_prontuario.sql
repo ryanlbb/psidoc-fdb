@@ -1,4 +1,3 @@
--- Relatório 2 (Consulta 2 do TP2): pacientes sem prontuário aberto (anti-join com LEFT JOIN).
 SELECT p.id,
        p.nome,
        p.telefone,

@@ -93,7 +93,6 @@ def test_crud_endereco_e_especialidade_api(cliente):
 
 
 def test_agendamento_transacional_e_regra_422_api(cliente):
-    # Paciente inativo -> 422
     r_erro = cliente.post(
         "/agendamentos",
         json={
@@ -110,7 +109,6 @@ def test_agendamento_transacional_e_regra_422_api(cliente):
     assert r_erro.status_code == 422
     assert "inativo" in r_erro.json()["erros"][0]
 
-    # Agendamento válido -> 201 com pagamento criado
     r_ok = cliente.post(
         "/agendamentos",
         json={
@@ -128,7 +126,6 @@ def test_agendamento_transacional_e_regra_422_api(cliente):
     ag_id = r_ok.json()["agendamento_id"]
     assert r_ok.json()["status_pagamento"] == "PENDENTE"
 
-    # Cancelamento transacional -> 200 e remove cobrança
     r_canc = cliente.post(f"/agendamentos/{ag_id}/cancelamento")
     assert r_canc.status_code == 200
     assert r_canc.json()["status_agendamento"] == "CANCELADO"

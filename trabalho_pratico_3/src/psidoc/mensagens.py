@@ -1,9 +1,3 @@
-"""Tradução para português dos erros de validação do Pydantic.
-
-Usada pela CLI (ValidationError.errors()) e pela API FastAPI
-(RequestValidationError.errors()), garantindo mensagens padronizadas.
-"""
-
 MSG = {
     "missing": "campo obrigatório",
     "greater_than": "deve ser maior que {gt}",

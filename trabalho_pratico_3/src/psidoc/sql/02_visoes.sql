@@ -1,6 +1,3 @@
--- Visões do sistema PsiDoc (mantendo as duas visões do TP2 e uma visão de apoio para pacientes).
-
--- Visão de apoio: paciente com município/UF e status do prontuário (para listagem filtrada)
 CREATE OR REPLACE VIEW v_paciente_detalhado AS
 SELECT p.id,
        p.cpf,
@@ -17,8 +14,6 @@ SELECT p.id,
   JOIN endereco e ON e.id = p.endereco_id
   LEFT JOIN prontuario pr ON pr.paciente_id = p.id;
 
--- Visão 1 do TP2: agenda completa unindo agendamento, paciente, psicólogo,
--- especialidade, sessão, evolução e pagamento.
 CREATE OR REPLACE VIEW v_agenda_detalhada AS
 SELECT a.id                         AS agendamento_id,
        a.data_agendamento,
@@ -60,7 +55,6 @@ SELECT a.id                         AS agendamento_id,
 COMMENT ON VIEW v_agenda_detalhada IS
     'Agenda completa: agendamento + paciente + psicólogo + especialidade + sessão + evolução + pagamento.';
 
--- Visão 2 do TP2: fechamento financeiro mensal por psicólogo
 CREATE OR REPLACE VIEW v_financeiro_mensal_psicologo AS
 SELECT v.psicologo_id,
        v.psicologo,

@@ -1,15 +1,3 @@
-"""Interface de linha de comando (argparse) do PsiDoc.
-
-Converte argumentos em modelos Pydantic, aciona os serviços e formata a saída
-como tabela ou JSON (--json). Não contém SQL.
-
-Códigos de saída:
-  0  sucesso
-  1  erro de validação, regra de domínio ou esquema ausente
-  2  uso incorreto dos argumentos (argparse)
-  3  banco de dados indisponível
-"""
-
 import argparse
 import json
 import logging
@@ -44,7 +32,6 @@ from psidoc.servicos import Servicos
 from psidoc.validacao import normalizar_decimal
 
 
-# ------------------------------------------------------------------ formatação
 def formatar(v) -> str:
     if v is None:
         return ""
@@ -94,7 +81,6 @@ def exibir(res, como_json: bool) -> None:
         print(res)
 
 
-# ------------------------------------------------------------------ auxiliares
 def parse_data(texto: str | None, campo: str) -> date | None:
     if texto is None:
         return None
@@ -110,7 +96,6 @@ def add_ref_paciente(
     opcao_cpf: str = "--cpf",
     obrigatorio: bool = True,
 ) -> None:
-    """Paciente indicado por id ou por CPF (exatamente um)."""
     g = c.add_mutually_exclusive_group(required=obrigatorio)
     g.add_argument(opcao_id, type=int, help="id do paciente")
     g.add_argument(opcao_cpf, help="CPF do paciente")
@@ -129,11 +114,9 @@ def ref_paciente_opcional(
 
 
 def informados(a: argparse.Namespace, mapa: dict[str, str]) -> dict:
-    """Retorna apenas os argumentos informados, preservando exclude_unset."""
     return {campo: getattr(a, arg) for arg, campo in mapa.items() if getattr(a, arg) is not None}
 
 
-# ------------------------------------------------------------------ comandos: banco
 def banco_criar(_, a) -> str:
     cfg = carregar()
     nome = os.environ["PGDATABASE"]
@@ -152,7 +135,6 @@ def banco_povoar(_, a) -> str:
     )
 
 
-# ------------------------------------------------------------------ comandos: endereço
 def end_criar(s: Servicos, a):
     novo = EnderecoNovo(
         logradouro=a.logradouro,
@@ -187,13 +169,11 @@ def end_remover(s: Servicos, a) -> str:
     return f"Endereço {a.id} removido."
 
 
-# ------------------------------------------------------------------ comandos: especialidade
 def esp_remover(s: Servicos, a) -> str:
     s.especialidades.remover(a.id)
     return f"Especialidade {a.id} removida."
 
 
-# ------------------------------------------------------------------ comandos: paciente
 def pac_criar(s: Servicos, a):
     novo = PacienteNovo(
         endereco_id=a.endereco_id,
@@ -244,7 +224,6 @@ def pac_remover(s: Servicos, a) -> str:
     return f"Paciente ({r.descricao()}) removido."
 
 
-# ------------------------------------------------------------------ comandos: agendamento
 def ag_criar(s: Servicos, a):
     novo = AgendamentoNovo(
         paciente=ref_paciente(a, "paciente_id", "paciente_cpf"),
@@ -306,7 +285,6 @@ def ag_remover(s: Servicos, a) -> str:
     return f"Agendamento {a.id} removido."
 
 
-# ------------------------------------------------------------------ parser
 def construir_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="psidoc", description="Gestão clínica e financeira PsiDoc")
     p.add_argument("--json", action="store_true", help="formata a saída em JSON")
@@ -321,7 +299,6 @@ def construir_parser() -> argparse.ArgumentParser:
         c.set_defaults(func=func)
         return c
 
-    # banco (sem pool: o banco pode ainda não existir)
     g = acoes("banco", "criação do esquema e carga de dados iniciais")
     c = cmd(g, "criar", "cria o banco, se preciso, e o esquema (uma transação)", banco_criar)
     c.add_argument("--recriar", action="store_true", help="apaga e recria tabelas, tipos e visões")
@@ -330,7 +307,6 @@ def construir_parser() -> argparse.ArgumentParser:
     c.add_argument("--limpar", action="store_true", help="substitui os dados atuais pelos iniciais")
     c.set_defaults(sem_pool=True)
 
-    # endereco (CRUD)
     g = acoes("endereco", "CRUD de endereços")
     c = cmd(g, "criar", "cadastra endereço (id gerado pelo banco)", end_criar)
     for op in ("--logradouro", "--numero", "--bairro", "--municipio", "--estado", "--cep"):
@@ -370,7 +346,6 @@ def construir_parser() -> argparse.ArgumentParser:
     c = cmd(g, "remover", "exclui endereço", end_remover)
     c.add_argument("id", type=int)
 
-    # especialidade (CRUD)
     g = acoes("especialidade", "CRUD de especialidades clínicas")
     c = cmd(
         g,
@@ -401,7 +376,6 @@ def construir_parser() -> argparse.ArgumentParser:
     c = cmd(g, "remover", "exclui especialidade", esp_remover)
     c.add_argument("id", type=int)
 
-    # paciente (CRUD com id ou CPF)
     g = acoes("paciente", "CRUD de pacientes (id ou CPF)")
     c = cmd(g, "criar", "cadastra paciente (id gerado pelo banco)", pac_criar)
     c.add_argument("--endereco-id", type=int, required=True)
@@ -435,7 +409,6 @@ def construir_parser() -> argparse.ArgumentParser:
     c = cmd(g, "remover", "exclui paciente", pac_remover)
     add_ref_paciente(c)
 
-    # agendamento (CRUD + 3 operações transacionais)
     g = acoes("agendamento", "CRUD e operações transacionais de consultas")
     c = cmd(g, "criar", "agenda consulta e cria cobrança na mesma transação", ag_criar)
     add_ref_paciente(c, "--paciente-id", "--paciente-cpf")
@@ -494,7 +467,6 @@ def construir_parser() -> argparse.ArgumentParser:
     c = cmd(g, "remover", "exclui agendamento", ag_remover)
     c.add_argument("id", type=int)
 
-    # relatorios (todas as 10 consultas e 2 visões do TP2)
     g = acoes("relatorio", "consultas de negócio e visões do TP2")
     c = cmd(
         g,

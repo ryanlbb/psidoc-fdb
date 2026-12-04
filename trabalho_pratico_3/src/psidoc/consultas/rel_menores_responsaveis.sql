@@ -1,5 +1,3 @@
--- Relatório 8 (Consulta 8 do TP2): pacientes menores de idade e seus responsáveis legais.
--- Usa LEFT JOIN, GROUP BY e HAVING sobre a contagem de responsáveis.
 SELECT p.id                                                         AS paciente_id,
        p.nome                                                       AS paciente,
        EXTRACT(YEAR FROM age(CURRENT_DATE, p.data_nascimento))::INT AS idade,

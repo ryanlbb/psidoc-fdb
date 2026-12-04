@@ -1,6 +1,3 @@
--- Relatório 9 (Consulta 9 do TP2 + Visão v_agenda_detalhada):
--- resumo de atendimentos e receita por especialidade com LEFT JOIN, GROUP BY e HAVING.
--- Com min_agendamentos = 0 inclui especialidades sem nenhum agendamento (ex.: Social, Organizacional).
 SELECT e.id                                                                            AS especialidade_id,
        e.nome                                                                          AS especialidade,
        COUNT(v.agendamento_id)                                                         AS total_agendamentos,

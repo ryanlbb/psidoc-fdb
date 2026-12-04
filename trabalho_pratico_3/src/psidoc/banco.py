@@ -1,16 +1,3 @@
-"""Criação do banco, do esquema e carga dos dados iniciais do PsiDoc.
-
-São três passos independentes, para que a aplicação possa começar com ou sem
-dados iniciais:
-
-1. criar_banco: cria o banco de dados se ele não existir (em autocommit,
-   pois CREATE DATABASE não pode rodar dentro de uma transação).
-2. criar_esquema: cria tipos, tabelas, índices, triggers e visões numa única
-   transação (tudo ou nada).
-3. povoar: carrega os dados iniciais do TP2 numa única transação, sem duplicar
-   dados já existentes.
-"""
-
 from importlib.resources import files
 
 import psycopg
@@ -39,14 +26,11 @@ TABELAS = (
 
 
 def script(nome: str) -> str:
-    """Lê um script SQL empacotado em psidoc/sql/."""
     return files(__package__).joinpath("sql", nome).read_text(encoding="utf-8")
 
 
 def criar_banco(conninfo: str, nome: str) -> bool:
-    """Cria o banco `nome` se ele não existir. Devolve True se criou."""
     try:
-        # Caso comum na nuvem: o banco já existe e o usuário nem tem permissão CREATEDB
         with psycopg.connect(conninfo, dbname=nome):
             return False
     except psycopg.OperationalError as erro_destino:
@@ -69,7 +53,6 @@ def esquema_existe(conn: psycopg.Connection) -> bool:
 
 
 def criar_esquema(conninfo: str, recriar: bool = False) -> None:
-    """Cria tipos, tabelas, índices, triggers e visões numa única transação."""
     with psycopg.connect(conninfo) as conn, conn.transaction():
         if esquema_existe(conn):
             if not recriar:
@@ -82,7 +65,6 @@ def criar_esquema(conninfo: str, recriar: bool = False) -> None:
 
 
 def povoar(conninfo: str, limpar: bool = False) -> dict[str, int]:
-    """Carrega os dados iniciais do TP2 numa única transação (tudo ou nada)."""
     with psycopg.connect(conninfo) as conn, conn.transaction():
         if not esquema_existe(conn):
             raise RegraViolada("O esquema não existe; rode antes: psidoc banco criar")

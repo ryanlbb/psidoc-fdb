@@ -1,5 +1,3 @@
-"""Camada de repositórios: SQL explícito (arquivos .sql) e mapeamento em DTOs."""
-
 from psidoc.repositorios.agendamento import AgendamentoRepositorio
 from psidoc.repositorios.endereco import EnderecoRepositorio
 from psidoc.repositorios.especialidade import EspecialidadeRepositorio

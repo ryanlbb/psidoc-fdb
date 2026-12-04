@@ -1,5 +1,3 @@
--- Relatório 1 (Consulta 1 do TP2): faturamento e sessões por psicólogo.
--- Usa LEFT JOIN, GROUP BY e HAVING: com min_agendamentos = 0 preserva até psicólogos sem consultas.
 SELECT ps.usuario_id                                                               AS psicologo_id,
        u.nome                                                                      AS psicologo,
        ps.numero_crp,

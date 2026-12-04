@@ -23,7 +23,6 @@ RE_MES = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 
 
 class RelatorioServico:
-    """Disponibiliza as 10 consultas de negócio e as 2 visões do TP2."""
 
     def __init__(self, pool: ConnectionPool):
         self.pool = pool

@@ -1,5 +1,3 @@
--- Relatório 10 (Consulta 10 do TP2 + Visão v_financeiro_mensal_psicologo):
--- fechamento financeiro mensal por psicólogo com número de CRP.
 SELECT to_char(f.mes_referencia, 'YYYY-MM') AS mes,
        f.psicologo_id,
        f.psicologo,

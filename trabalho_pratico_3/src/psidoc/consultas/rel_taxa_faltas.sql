@@ -1,4 +1,3 @@
--- Relatório 4 (Consulta 4 do TP2): taxa percentual de faltas por psicólogo.
 SELECT up.id                                                 AS psicologo_id,
        up.nome                                               AS psicologo,
        COUNT(*)                                              AS sessoes_registradas,

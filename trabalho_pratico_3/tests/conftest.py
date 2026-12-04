@@ -1,11 +1,3 @@
-"""Fixtures de teste contra um PostgreSQL real.
-
-Usa as mesmas variáveis PG* da aplicação. Cria um banco descartável
-`psidoc_teste_*` com o esquema e as visões (via `psidoc.banco.criar_esquema`),
-recarrega os dados iniciais do TP2 antes de cada teste de serviço/API/CLI e
-remove o banco ao final da sessão.
-"""
-
 import os
 import uuid
 
@@ -22,7 +14,6 @@ from psidoc.servicos import Servicos
 
 @pytest.fixture(scope="session")
 def banco_descartavel():
-    """Fábrica de bancos vazios, removidos ao fim da sessão de testes."""
     adm = carregar().conninfo
     criados = []
 
@@ -62,7 +53,6 @@ def pool(banco_teste):
 
 @pytest.fixture
 def dados(banco_teste):
-    """Restaura o estado dos dados iniciais do TP2."""
     banco.povoar(carregar().conninfo, limpar=True)
 
 
@@ -73,7 +63,6 @@ def servicos(pool, dados) -> Servicos:
 
 @pytest.fixture
 def conn(pool, dados):
-    """Conexão numa transação revertida ao fim do teste (testes de repositório)."""
     with pool.connection() as c:
         with c.transaction(force_rollback=True):
             yield c
@@ -81,5 +70,4 @@ def conn(pool, dados):
 
 @pytest.fixture
 def conninfo_vazio(banco_descartavel) -> str:
-    """Conninfo de um banco recém-criado, sem esquema (testes de `banco.py`)."""
     return make_conninfo(carregar().conninfo, dbname=banco_descartavel())

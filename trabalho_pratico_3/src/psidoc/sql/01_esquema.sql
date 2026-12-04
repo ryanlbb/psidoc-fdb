@@ -1,8 +1,3 @@
--- Esquema PsiDoc (adaptado do Trabalho Prático 2 para o TP3).
--- Chaves substitutas BIGINT GENERATED ALWAYS AS IDENTITY nas entidades principais,
--- mantendo as chaves naturais como UNIQUE e todas as restrições explicitamente nomeadas.
-
--- Tipos enumerados do domínio clínico e administrativo
 CREATE TYPE genero AS ENUM ('FEMININO', 'MASCULINO', 'OUTRO');
 CREATE TYPE parentesco AS ENUM ('PAI', 'MAE', 'IRMAO', 'IRMA', 'OUTRO');
 CREATE TYPE status_agendamento AS ENUM ('AGENDADO', 'CANCELADO', 'CONCLUIDO');
@@ -14,7 +9,6 @@ CREATE TYPE dia_semana AS ENUM (
     'SEGUNDA', 'TERCA', 'QUARTA', 'QUINTA', 'SEXTA', 'SABADO', 'DOMINGO'
 );
 
--- Endereços compartilháveis entre pacientes e responsáveis da mesma família
 CREATE TABLE endereco (
     id          BIGINT GENERATED ALWAYS AS IDENTITY,
     logradouro  VARCHAR(120) NOT NULL,
@@ -29,7 +23,6 @@ CREATE TABLE endereco (
     CONSTRAINT ck_endereco_cep CHECK (cep ~ '^[0-9]{8}$')
 );
 
--- Pacientes atendidos pela clínica (chave natural: cpf)
 CREATE TABLE paciente (
     id              BIGINT GENERATED ALWAYS AS IDENTITY,
     endereco_id     BIGINT       NOT NULL,
@@ -47,7 +40,6 @@ CREATE TABLE paciente (
         REFERENCES endereco (id) ON DELETE RESTRICT
 );
 
--- Prontuário clínico (relação 1:1 com paciente)
 CREATE TABLE prontuario (
     id             BIGINT GENERATED ALWAYS AS IDENTITY,
     paciente_id    BIGINT            NOT NULL,
@@ -61,7 +53,6 @@ CREATE TABLE prontuario (
         REFERENCES paciente (id) ON DELETE RESTRICT
 );
 
--- Responsáveis legais de pacientes menores de idade
 CREATE TABLE responsavel_legal (
     id              BIGINT GENERATED ALWAYS AS IDENTITY,
     endereco_id     BIGINT       NOT NULL,
@@ -77,7 +68,6 @@ CREATE TABLE responsavel_legal (
         REFERENCES endereco (id) ON DELETE RESTRICT
 );
 
--- Associação N:M entre paciente e responsável legal (chave composta)
 CREATE TABLE vinculo_paciente_responsavel (
     paciente_id    BIGINT     NOT NULL,
     responsavel_id BIGINT     NOT NULL,
@@ -89,7 +79,6 @@ CREATE TABLE vinculo_paciente_responsavel (
         REFERENCES responsavel_legal (id) ON DELETE RESTRICT
 );
 
--- Usuários do sistema (especializados em psicologo e/ou gestor)
 CREATE TABLE usuario (
     id            BIGINT GENERATED ALWAYS AS IDENTITY,
     nome          VARCHAR(120) NOT NULL,
@@ -110,7 +99,6 @@ CREATE TABLE usuario (
 
 CREATE UNIQUE INDEX uq_usuario_email ON usuario (lower(email));
 
--- Psicólogos (especialização 1:1 de usuario)
 CREATE TABLE psicologo (
     usuario_id BIGINT      NOT NULL,
     numero_crp VARCHAR(20) NOT NULL,
@@ -120,7 +108,6 @@ CREATE TABLE psicologo (
         REFERENCES usuario (id) ON DELETE RESTRICT
 );
 
--- Gestores da clínica (especialização 1:1 de usuario)
 CREATE TABLE gestor (
     usuario_id BIGINT NOT NULL,
     CONSTRAINT pk_gestor PRIMARY KEY (usuario_id),
@@ -128,7 +115,6 @@ CREATE TABLE gestor (
         REFERENCES usuario (id) ON DELETE RESTRICT
 );
 
--- Catálogo de especialidades clínicas (chave natural: nome)
 CREATE TABLE especialidade (
     id   BIGINT GENERATED ALWAYS AS IDENTITY,
     nome VARCHAR(80) NOT NULL,
@@ -136,7 +122,6 @@ CREATE TABLE especialidade (
     CONSTRAINT uq_especialidade_nome UNIQUE (nome)
 );
 
--- Vínculo N:M entre psicólogo e especialidade
 CREATE TABLE vinculo_especialidade_psicologo (
     id               BIGINT GENERATED ALWAYS AS IDENTITY,
     especialidade_id BIGINT NOT NULL,
@@ -149,7 +134,6 @@ CREATE TABLE vinculo_especialidade_psicologo (
         REFERENCES psicologo (usuario_id) ON DELETE RESTRICT
 );
 
--- Janelas semanais de disponibilidade dos psicólogos
 CREATE TABLE disponibilidade_agenda (
     id                 BIGINT GENERATED ALWAYS AS IDENTITY,
     psicologo_id       BIGINT     NOT NULL,
@@ -163,7 +147,6 @@ CREATE TABLE disponibilidade_agenda (
         REFERENCES psicologo (usuario_id) ON DELETE RESTRICT
 );
 
--- Vínculo terapêutico contínuo entre psicólogo e paciente
 CREATE TABLE vinculo_psicologo_paciente (
     id                  BIGINT GENERATED ALWAYS AS IDENTITY,
     psicologo_id        BIGINT NOT NULL,
@@ -181,7 +164,6 @@ CREATE TABLE vinculo_psicologo_paciente (
         REFERENCES paciente (id) ON DELETE RESTRICT
 );
 
--- Agendamentos de consulta
 CREATE TABLE agendamento (
     id                       BIGINT GENERATED ALWAYS AS IDENTITY,
     paciente_id              BIGINT             NOT NULL,
@@ -207,7 +189,6 @@ CREATE TABLE agendamento (
         REFERENCES vinculo_especialidade_psicologo (id) ON DELETE RESTRICT
 );
 
--- Cobrança / pagamento associado ao agendamento (1:1)
 CREATE TABLE pagamento (
     id                  BIGINT GENERATED ALWAYS AS IDENTITY,
     agendamento_id      BIGINT           NOT NULL,
@@ -228,7 +209,6 @@ CREATE TABLE pagamento (
         REFERENCES agendamento (id) ON DELETE RESTRICT
 );
 
--- Registro de presença/falta da sessão realizada (1:1 com agendamento)
 CREATE TABLE sessao_atendimento (
     id                  BIGINT GENERATED ALWAYS AS IDENTITY,
     agendamento_id      BIGINT          NOT NULL,
@@ -251,7 +231,6 @@ CREATE TABLE sessao_atendimento (
         REFERENCES agendamento (id) ON DELETE RESTRICT
 );
 
--- Evolução psicológica anotada pelo profissional após a sessão (1:1 com sessão)
 CREATE TABLE evolucao_psicologica (
     id             BIGINT GENERATED ALWAYS AS IDENTITY,
     sessao_id      BIGINT NOT NULL,
@@ -263,7 +242,6 @@ CREATE TABLE evolucao_psicologica (
         REFERENCES sessao_atendimento (id) ON DELETE RESTRICT
 );
 
--- Índices para FKs, filtros e ordenações paginadas
 CREATE INDEX idx_endereco_municipio_id ON endereco (municipio, logradouro, id);
 CREATE INDEX idx_paciente_nome_id ON paciente (nome, id);
 CREATE INDEX idx_paciente_endereco ON paciente (endereco_id);
@@ -276,21 +254,17 @@ CREATE INDEX idx_agendamento_disponibilidade ON agendamento (disponibilidade_id)
 CREATE INDEX idx_agendamento_vinculo ON agendamento (vinculo_especialidade_id);
 CREATE INDEX idx_agendamento_data ON agendamento (data_agendamento, hora_inicio, id);
 
--- Índice parcial para cobranças em aberto
 CREATE INDEX idx_pagamento_em_aberto ON pagamento (status_pagamento)
     WHERE status_pagamento <> 'PAGO';
 
--- Índice único parcial: impede dois vínculos terapêuticos abertos simultâneos
 CREATE UNIQUE INDEX uq_vpp_vinculo_aberto
     ON vinculo_psicologo_paciente (psicologo_id, paciente_id)
     WHERE data_fim IS NULL;
 
--- Índice único parcial: impede conflito de horário na mesma janela (liberando cancelados)
 CREATE UNIQUE INDEX uq_agendamento_sem_conflito
     ON agendamento (disponibilidade_id, data_agendamento, hora_inicio)
     WHERE status_agendamento <> 'CANCELADO';
 
--- Trigger 1: mantém atualizado_em em alterações de usuario
 CREATE FUNCTION fn_usuario_atualizado_em() RETURNS TRIGGER
     LANGUAGE plpgsql AS
 $$
@@ -305,7 +279,6 @@ CREATE TRIGGER trg_usuario_atualizado_em
     FOR EACH ROW
 EXECUTE FUNCTION fn_usuario_atualizado_em();
 
--- Trigger 2: especialização total de usuario (psicologo e/ou gestor), verificada no COMMIT
 CREATE FUNCTION fn_usuario_total() RETURNS TRIGGER
     LANGUAGE plpgsql AS
 $$
@@ -326,7 +299,6 @@ CREATE CONSTRAINT TRIGGER trg_usuario_total
     FOR EACH ROW
 EXECUTE FUNCTION fn_usuario_total();
 
--- Trigger 3: garante consistência entre psicólogo da disponibilidade, especialidade, dia e janela
 CREATE FUNCTION fn_agendamento_valida() RETURNS TRIGGER
     LANGUAGE plpgsql AS
 $$

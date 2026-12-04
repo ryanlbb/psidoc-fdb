@@ -40,7 +40,6 @@ def test_falha_no_meio_desfaz_todo_o_esquema(conninfo_vazio, monkeypatch):
     with pytest.raises(psycopg.errors.UndefinedTable):
         banco.criar_esquema(conninfo_vazio)
 
-    # DDL transacional: as tabelas de 01_esquema.sql também foram desfeitas
     assert contar(conninfo_vazio, "SELECT to_regclass('paciente')") is None
 
 
@@ -74,5 +73,4 @@ def test_falha_na_carga_preserva_os_dados_anteriores(conninfo_vazio, monkeypatch
     with pytest.raises(psycopg.errors.NotNullViolation):
         banco.povoar(conninfo_vazio, limpar=True)
 
-    # O TRUNCATE também sofreu ROLLBACK: todos os 14 pacientes continuam lá
     assert contar(conninfo_vazio, "SELECT count(*) FROM paciente") == 14

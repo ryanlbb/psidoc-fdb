@@ -1,9 +1,3 @@
-"""Objetos de transferência de dados (DTOs) do PsiDoc.
-
-Entrada: modelos Pydantic (BaseModel imutáveis), validados antes de tocar o SQL.
-Saída: dataclasses imutáveis preenchidas por psycopg.rows.class_row.
-"""
-
 from dataclasses import dataclass
 from datetime import date, datetime, time
 from decimal import Decimal
@@ -27,7 +21,6 @@ StatusPresenca = Literal["PRESENTE", "AUSENTE"]
 DATA_MINIMA_NASCIMENTO = date(1900, 1, 1)
 
 
-# ------------------------------------------------------------------ entrada: endereço
 class EnderecoNovo(BaseModel):
     model_config = ENTRADA
     logradouro: Annotated[str, Field(min_length=1, max_length=120)]
@@ -50,7 +43,6 @@ class EnderecoNovo(BaseModel):
 
 
 class EnderecoAlteracao(BaseModel):
-    """Atualização parcial de endereço: apenas campos informados entram no UPDATE."""
 
     model_config = ENTRADA
     logradouro: Annotated[str | None, Field(min_length=1, max_length=120)] = None
@@ -72,7 +64,6 @@ class EnderecoAlteracao(BaseModel):
         return None if v is None else normalizar_cep(v)
 
 
-# ------------------------------------------------------------------ entrada: especialidade
 class EspecialidadeNova(BaseModel):
     model_config = ENTRADA
     nome: Annotated[str, Field(min_length=1, max_length=80)]
@@ -83,9 +74,7 @@ class EspecialidadeAlteracao(BaseModel):
     nome: Annotated[str, Field(min_length=1, max_length=80)]
 
 
-# ------------------------------------------------------------------ entrada: paciente
 class PacienteRef(BaseModel):
-    """Identifica um paciente já cadastrado por id ou por CPF (exatamente um)."""
 
     model_config = ENTRADA
     id: Id | None = None
@@ -132,7 +121,6 @@ class PacienteNovo(BaseModel):
 
 
 class PacienteAlteracao(BaseModel):
-    """Atualização parcial de paciente: apenas campos informados entram no UPDATE."""
 
     model_config = ENTRADA
     endereco_id: Id | None = None
@@ -154,7 +142,6 @@ class PacienteAlteracao(BaseModel):
         return v
 
 
-# ------------------------------------------------------------------ entrada: agendamento e sessão
 class AgendamentoNovo(BaseModel):
     model_config = ENTRADA
     paciente: PacienteRef
@@ -177,7 +164,6 @@ class AgendamentoNovo(BaseModel):
 
 
 class AgendamentoAlteracao(BaseModel):
-    """Atualização parcial de um agendamento ainda com status AGENDADO."""
 
     model_config = ENTRADA
     disponibilidade_id: Id | None = None
@@ -199,7 +185,6 @@ class AgendamentoAlteracao(BaseModel):
 
 
 class AtendimentoNovo(BaseModel):
-    """Registro transacional de sessão realizada (e opcionalmente evolução + quitação)."""
 
     model_config = ENTRADA
     status_presenca: StatusPresenca
@@ -221,7 +206,6 @@ class AtendimentoNovo(BaseModel):
         return self
 
 
-# ------------------------------------------------------------------ saída: entidades
 @dataclass(frozen=True, slots=True)
 class Endereco:
     id: int
@@ -306,7 +290,6 @@ class AtendimentoRegistrado:
     status_pagamento: str | None
 
 
-# ------------------------------------------------------------------ saída: relatórios (TP2)
 @dataclass(frozen=True, slots=True)
 class FaturamentoPsicologo:
     psicologo_id: int

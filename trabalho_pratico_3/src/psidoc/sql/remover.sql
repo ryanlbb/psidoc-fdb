@@ -1,7 +1,3 @@
--- Remove visões, tabelas, funções e tipos enumerados do esquema PsiDoc.
--- Executado por `psidoc banco criar --recriar` na mesma transação que recria o esquema:
--- se a recriação falhar, nada é removido.
-
 DROP VIEW IF EXISTS
     v_financeiro_mensal_psicologo,
     v_agenda_detalhada,

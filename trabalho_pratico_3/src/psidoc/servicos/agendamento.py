@@ -25,24 +25,11 @@ LIMITE_COBRANCAS_ATRASADAS = 1
 
 
 class AgendamentoServico:
-    """CRUD de agendamentos e operações de negócio transacionais da clínica."""
 
     def __init__(self, pool: ConnectionPool):
         self.pool = pool
 
     def criar(self, novo: AgendamentoNovo) -> AgendamentoDetalhe:
-        """Operação transacional 1: agenda consulta e gera a cobrança inicial.
-
-        Regras de domínio que uma restrição de tabela não garante sozinha:
-        - bloqueio FOR UPDATE no paciente para serializar agendamentos concorrentes;
-        - paciente precisa estar ativo;
-        - paciente com cobrança ATRASADA em aberto não pode abrir novo agendamento;
-        - psicólogo da disponibilidade precisa estar ativo;
-        - não pode haver sobreposição de intervalo de horário (paciente ou psicólogo).
-
-        Insere em `agendamento` e em `pagamento` na mesma transação: se qualquer
-        etapa falhar, nada fica gravado.
-        """
         with transacao(self.pool) as conn:
             pac_repo = PacienteRepositorio(conn)
             ag_repo = AgendamentoRepositorio(conn)
@@ -200,11 +187,6 @@ class AgendamentoServico:
             return ag_repo.obter(id)
 
     def cancelar(self, id: int) -> AgendamentoDetalhe:
-        """Operação transacional 2: cancela agendamento e remove cobrança em aberto.
-
-        Impede cancelar agendamentos já concluídos/cancelados ou já pagos.
-        Altera `pagamento` e `agendamento` atomicamente na mesma transação.
-        """
         with transacao(self.pool) as conn:
             ag_repo = AgendamentoRepositorio(conn)
             atual = ag_repo.bloquear(id)
@@ -226,14 +208,6 @@ class AgendamentoServico:
     def registrar_atendimento(
         self, id: int, atendimento: AtendimentoNovo
     ) -> AtendimentoRegistrado:
-        """Operação transacional 3: conclui consulta, grava sessão, evolução e quitação.
-
-        Altera até quatro tabelas numa única transação (`agendamento`,
-        `sessao_atendimento`, `evolucao_psicologica` e `pagamento`):
-        - só aceita agendamentos com status AGENDADO;
-        - proíbe evolução psicológica quando status_presenca é AUSENTE;
-        - em qualquer erro, todo o bloco sofre ROLLBACK (agendamento segue AGENDADO).
-        """
         with transacao(self.pool) as conn:
             ag_repo = AgendamentoRepositorio(conn)
             atual = ag_repo.bloquear(id)

@@ -1,4 +1,3 @@
--- Relatório 5 (Consulta 5 do TP2): pacientes com débito acima da média geral da clínica.
 SELECT p.id                    AS paciente_id,
        p.nome                  AS paciente,
        COUNT(*)                AS cobrancas_em_aberto,

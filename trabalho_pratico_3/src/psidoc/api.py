@@ -1,13 +1,3 @@
-"""Interface web (FastAPI) sobre os mesmos serviços da CLI do PsiDoc.
-
-Execução em desenvolvimento:
-
-    uv run fastapi dev src/psidoc/api.py
-
-Rotas `def` síncronas (executadas em threadpool pelo FastAPI) compartilham o
-mesmo núcleo síncrono Psycopg 3. Não contém SQL. Documentação em /docs.
-"""
-
 from contextlib import asynccontextmanager
 from datetime import date
 from typing import Annotated
@@ -91,7 +81,6 @@ def por_cpf(cpf: str) -> PacienteRef:
     return PacienteRef(cpf=cpf)
 
 
-# ------------------------------------------------------------------ tratamento de erros
 STATUS = {
     NaoEncontrado: 404,
     Duplicidade: 409,
@@ -134,7 +123,6 @@ def erro_modelo(request: Request, e: ValidationError):
     return JSONResponse({"erros": mensagens(e.errors())}, status_code=422)
 
 
-# ------------------------------------------------------------------ endereços
 @app.post("/enderecos", status_code=201)
 def criar_endereco(novo: EnderecoNovo, s: S) -> Endereco:
     return s.enderecos.criar(novo)
@@ -169,7 +157,6 @@ def remover_endereco(id: int, s: S) -> None:
     s.enderecos.remover(id)
 
 
-# ------------------------------------------------------------------ especialidades
 @app.post("/especialidades", status_code=201)
 def criar_especialidade(nova: EspecialidadeNova, s: S) -> Especialidade:
     return s.especialidades.criar(nova)
@@ -200,7 +187,6 @@ def remover_especialidade(id: int, s: S) -> None:
     s.especialidades.remover(id)
 
 
-# ------------------------------------------------------------------ pacientes
 @app.post("/pacientes", status_code=201)
 def criar_paciente(novo: PacienteNovo, s: S) -> Paciente:
     return s.pacientes.criar(novo)
@@ -256,7 +242,6 @@ def remover_paciente(id: int, s: S) -> None:
     s.pacientes.remover(por_id(id))
 
 
-# ------------------------------------------------------------------ agendamentos
 @app.post("/agendamentos", status_code=201)
 def criar_agendamento(novo: AgendamentoNovo, s: S) -> AgendamentoDetalhe:
     return s.agendamentos.criar(novo)
@@ -315,7 +300,6 @@ def remover_agendamento(id: int, s: S) -> None:
     s.agendamentos.remover(id)
 
 
-# ------------------------------------------------------------------ relatórios (TP2)
 @app.get("/relatorios/faturamento-psicologos")
 def relatorio_faturamento_psicologos(
     s: S, min_agendamentos: Annotated[int, Query(ge=0)] = 2

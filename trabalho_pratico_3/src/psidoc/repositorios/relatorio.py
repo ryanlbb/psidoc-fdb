@@ -18,7 +18,6 @@ from psidoc.validacao import escapar_like
 
 
 class RelatorioRepositorio:
-    """Executa as 10 consultas de negócio e as 2 visões do TP2."""
 
     def __init__(self, conn: Connection):
         self.conn = conn

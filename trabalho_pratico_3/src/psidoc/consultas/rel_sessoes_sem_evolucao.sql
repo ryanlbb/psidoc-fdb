@@ -1,4 +1,3 @@
--- Relatório 3 (Consulta 3 do TP2): sessões realizadas pendentes de evolução clínica.
 SELECT s.id               AS sessao_id,
        up.nome            AS psicologo,
        pac.nome           AS paciente,

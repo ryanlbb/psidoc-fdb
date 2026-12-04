@@ -1,14 +1,3 @@
-"""Configuração lida das variáveis de ambiente PG*.
-
-A libpq lê PGHOST, PGPORT, PGDATABASE, PGUSER, PGPASSWORD e PGSSLMODE sozinha
-quando a conninfo omite esses parâmetros. O mesmo código funciona em banco
-local, na nuvem (com PGSSLMODE=require) ou no Docker Compose.
-
-Em desenvolvimento, o .env da pasta atual é carregado com override=False, de
-modo que variáveis já presentes no ambiente (Docker Compose, nuvem ou
-`uv run --env-file`) sempre têm prioridade.
-"""
-
 import os
 from dataclasses import dataclass
 from pathlib import Path

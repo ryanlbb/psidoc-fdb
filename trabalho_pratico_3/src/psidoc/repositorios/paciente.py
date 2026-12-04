@@ -36,7 +36,6 @@ class PacienteRepositorio:
         return None if linha is None else linha[0]
 
     def bloquear(self, id: int) -> tuple[int, bool] | None:
-        """Bloqueia a linha do paciente (FOR UPDATE) e devolve (id, esta_ativo)."""
         return self.conn.execute(sql_de("pac_bloquear"), {"id": id}).fetchone()
 
     def buscar(

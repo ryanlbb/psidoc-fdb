@@ -1,5 +1,3 @@
-"""Criação do pool de conexões Psycopg 3, compartilhado por CLI e API."""
-
 import atexit
 
 from psycopg_pool import ConnectionPool

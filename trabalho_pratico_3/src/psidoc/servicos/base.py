@@ -13,11 +13,6 @@ LIMITE_MAXIMO = 100
 
 @contextmanager
 def transacao(pool: ConnectionPool) -> Iterator[Connection]:
-    """Empresta uma conexão do pool e abre uma transação.
-
-    COMMIT na saída normal; ROLLBACK em qualquer exceção. Violações de
-    integridade e dados inválidos do PostgreSQL viram exceções de domínio.
-    """
     try:
         with pool.connection() as conn, conn.transaction():
             yield conn
@@ -26,14 +21,12 @@ def transacao(pool: ConnectionPool) -> Iterator[Connection]:
 
 
 def validar_paginacao(limite: int, pagina: int) -> int:
-    """Valida limite/página e devolve o offset correspondente."""
     if not 1 <= limite <= LIMITE_MAXIMO or pagina < 1:
         raise DadosInvalidos(f"Use limite entre 1 e {LIMITE_MAXIMO} e página a partir de 1")
     return (pagina - 1) * limite
 
 
 def id_paciente(conn: Connection, ref: PacienteRef) -> int:
-    """Converte a referência (id ou CPF) no id, conferindo que o paciente existe."""
     repo = PacienteRepositorio(conn)
     if ref.cpf is not None:
         pid = repo.id_por_cpf(ref.cpf)

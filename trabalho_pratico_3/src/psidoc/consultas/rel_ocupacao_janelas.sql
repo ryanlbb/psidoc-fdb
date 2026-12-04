@@ -1,5 +1,3 @@
--- Relatório 7 (Consulta 7 do TP2): ocupação das janelas semanais de atendimento.
--- Usa LEFT JOIN, GROUP BY e HAVING: com max_agendamentos = 0 lista janelas totalmente ociosas.
 SELECT d.id                                                              AS disponibilidade_id,
        u.nome                                                            AS psicologo,
        d.dia_semana::TEXT                                                AS dia_semana,

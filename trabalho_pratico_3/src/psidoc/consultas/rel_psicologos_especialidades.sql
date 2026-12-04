@@ -1,4 +1,3 @@
--- Relatório 6 (Consulta 6 do TP2): psicólogos por especialidades com subqueries e string_agg.
 SELECT ps.usuario_id AS psicologo_id,
        u.nome        AS psicologo,
        ps.numero_crp,

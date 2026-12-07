@@ -117,6 +117,7 @@ def informados(a: argparse.Namespace, mapa: dict[str, str]) -> dict:
     return {campo: getattr(a, arg) for arg, campo in mapa.items() if getattr(a, arg) is not None}
 
 
+# cria o banco (se nao existir) e aplica esquema, triggers e visoes
 def banco_criar(_, a) -> str:
     cfg = carregar()
     nome = os.environ["PGDATABASE"]
@@ -126,6 +127,7 @@ def banco_criar(_, a) -> str:
     return inicio + "Esquema, triggers e visões criados."
 
 
+# carrega os dados iniciais do TP2 e retorna o resumo de quantos registros entraram
 def banco_povoar(_, a) -> str:
     totais = banco.povoar(carregar().conninfo, limpar=a.limpar)
     return (
@@ -224,6 +226,7 @@ def pac_remover(s: Servicos, a) -> str:
     return f"Paciente ({r.descricao()}) removido."
 
 
+# monta o AgendamentoNovo validado e chama a transacao de agendar + cobrar
 def ag_criar(s: Servicos, a):
     novo = AgendamentoNovo(
         paciente=ref_paciente(a, "paciente_id", "paciente_cpf"),
@@ -356,6 +359,7 @@ def construir_parser() -> argparse.ArgumentParser:
     c.add_argument("--nome", required=True)
     c = cmd(g, "obter", "mostra uma especialidade", lambda s, a: s.especialidades.obter(a.id))
     c.add_argument("id", type=int)
+    # subcomando pra listar especialidades com filtro e paginacao
     c = cmd(
         g,
         "listar",
@@ -385,6 +389,7 @@ def construir_parser() -> argparse.ArgumentParser:
     c.add_argument("--genero", required=True, help="FEMININO, MASCULINO ou OUTRO")
     c.add_argument("--telefone")
     c.add_argument("--inativo", action="store_true", help="cadastra como inativo")
+    # subcomando pra consultar um paciente por --id ou --cpf
     c = cmd(g, "obter", "mostra um paciente", lambda s, a: s.pacientes.obter(ref_paciente(a)))
     add_ref_paciente(c)
     c = cmd(g, "listar", "lista pacientes com filtros e paginação", pac_listar)
@@ -519,6 +524,7 @@ def construir_parser() -> argparse.ArgumentParser:
         help="nomes das especialidades (padrão: Neuropsicologia e Psicologia Infantil)",
     )
 
+    # subcomando do relatorio de ocupacao das janelas (left join, group by, having)
     c = cmd(
         g,
         "ocupacao-janelas",

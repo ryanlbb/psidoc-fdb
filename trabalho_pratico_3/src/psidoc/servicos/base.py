@@ -11,6 +11,7 @@ from psidoc.repositorios import PacienteRepositorio
 LIMITE_MAXIMO = 100
 
 
+# pega conexao do pool, abre transacao e traduz erros do postgres pra portugues
 @contextmanager
 def transacao(pool: ConnectionPool) -> Iterator[Connection]:
     try:

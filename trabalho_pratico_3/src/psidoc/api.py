@@ -340,6 +340,7 @@ def relatorio_psicologos_especialidades(
     return s.relatorios.psicologos_especialidades(especialidade)
 
 
+# rota GET que usa o mesmo servico do relatorio de ocupacao da CLI
 @app.get("/relatorios/ocupacao-janelas")
 def relatorio_ocupacao_janelas(
     s: S,

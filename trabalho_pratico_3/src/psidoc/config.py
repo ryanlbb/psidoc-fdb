@@ -13,6 +13,7 @@ class Config:
     prepare_threshold: int | None = 5
 
 
+# le o .env, confere as variaveis obrigatorias e monta a conexao do psycopg
 def carregar() -> Config:
     load_dotenv(Path.cwd() / ".env", override=False)
     obrig = ("PGHOST", "PGDATABASE", "PGUSER")

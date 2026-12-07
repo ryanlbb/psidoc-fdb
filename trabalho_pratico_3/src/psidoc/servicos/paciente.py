@@ -23,6 +23,7 @@ class PacienteServico:
         with transacao(self.pool) as conn:
             return PacienteRepositorio(conn).inserir(novo)
 
+    # busca paciente por id ou cpf; da erro 404/NaoEncontrado se nao achar
     def obter(self, ref: PacienteRef) -> Paciente:
         with transacao(self.pool) as conn:
             repo = PacienteRepositorio(conn)

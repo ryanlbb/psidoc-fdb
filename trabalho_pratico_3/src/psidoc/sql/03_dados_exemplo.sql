@@ -46,6 +46,7 @@ VALUES (1, 'CRP 11/10234'),
 INSERT INTO gestor (usuario_id)
 VALUES (6), (7), (8), (9), (10), (11), (12), (13), (14), (15);
 
+-- insere com os ids fixos do TP2 usando overriding system value
 INSERT INTO especialidade (id, nome)
 OVERRIDING SYSTEM VALUE
 VALUES (1, 'Psicologia Clínica'),
@@ -353,6 +354,7 @@ UPDATE paciente
    SET telefone = '(88) 99999-0014'
  WHERE id = 14;
 
+-- ajusta as sequencias pro proximo id nao dar conflito depois da carga
 DO $$
 DECLARE
     tabela TEXT;

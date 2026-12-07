@@ -64,6 +64,7 @@ class RelatorioRepositorio:
                 {"especialidades": especialidades},
             ).fetchall()
 
+    # executa rel_ocupacao_janelas.sql e devolve a lista de OcupacaoJanela
     def ocupacao_janelas(
         self, min_agendamentos: int, max_agendamentos: int | None
     ) -> list[OcupacaoJanela]:

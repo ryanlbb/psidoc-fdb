@@ -25,6 +25,7 @@ class AgendamentoRepositorio:
         self.conn = conn
         self.rf = class_row(AgendamentoDetalhe)
 
+    # grava o agendamento com ag_inserir.sql e devolve o id criado
     def inserir(
         self,
         *,
@@ -50,6 +51,7 @@ class AgendamentoRepositorio:
         ).fetchone()
         return novo_id
 
+    # grava a cobranca pendente ligada ao agendamento na mesma transacao
     def inserir_pagamento(
         self,
         *,

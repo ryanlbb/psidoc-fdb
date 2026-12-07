@@ -179,6 +179,7 @@ def test_agendamento_transacional_e_regra_422_api(cliente):
     assert r_canc.json()["pagamento_id"] is None
 
 
+# testa HTTP 200 e retorno dos relatorios na API
 def test_relatorios_api(cliente):
     r_jan = cliente.get("/relatorios/ocupacao-janelas", params={"max_agendamentos": 0})
     assert r_jan.status_code == 200

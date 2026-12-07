@@ -21,6 +21,7 @@ class EspecialidadeServico:
             raise NaoEncontrado("especialidade", id)
         return esp
 
+    # valida paginacao e busca as especialidades no banco
     def listar(
         self,
         *,

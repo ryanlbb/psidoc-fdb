@@ -29,6 +29,7 @@ class AgendamentoServico:
     def __init__(self, pool: ConnectionPool):
         self.pool = pool
 
+    # trava paciente e psicologo, checa pendencias/conflitos e salva consulta + pagamento
     def criar(self, novo: AgendamentoNovo) -> AgendamentoDetalhe:
         with transacao(self.pool) as conn:
             pac_repo = PacienteRepositorio(conn)

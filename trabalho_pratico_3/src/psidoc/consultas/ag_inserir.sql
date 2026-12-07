@@ -1,3 +1,4 @@
+-- salva o agendamento como AGENDADO e retorna o id gerado
 INSERT INTO agendamento (
     paciente_id, disponibilidade_id, vinculo_especialidade_id,
     valor_cobrado, data_agendamento, hora_inicio, hora_fim, status_agendamento

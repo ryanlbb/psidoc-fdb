@@ -1,3 +1,4 @@
+-- ocupacao das janelas semanais (left join traz janelas vazias; group by + having filtra)
 SELECT d.id                                                              AS disponibilidade_id,
        u.nome                                                            AS psicologo,
        d.dia_semana::TEXT                                                AS dia_semana,

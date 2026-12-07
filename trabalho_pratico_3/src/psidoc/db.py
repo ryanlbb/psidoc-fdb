@@ -5,6 +5,7 @@ from psycopg_pool import ConnectionPool
 from psidoc.config import carregar
 
 
+# abre o pool de conexoes do psycopg 3 e fecha automatico quando o programa sair
 def criar_pool(min_size: int = 2, espera: float = 10) -> ConnectionPool:
     cfg = carregar()
     pool = ConnectionPool(

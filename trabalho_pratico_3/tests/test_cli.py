@@ -21,6 +21,7 @@ def test_obter_paciente_por_id_ou_cpf(banco_teste, dados, capsys, ref):
     assert "Ana Beatriz Costa" in capsys.readouterr().out
 
 
+# testa se a CLI mostra as janelas vazias quando passa --max-agendamentos 0
 def test_relatorio_ocupacao_janelas_vazias(banco_teste, dados, capsys):
     main(["relatorio", "ocupacao-janelas", "--max-agendamentos", "0"])
     saida = capsys.readouterr().out

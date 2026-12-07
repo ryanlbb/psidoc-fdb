@@ -9,11 +9,13 @@ services:
       - "${PGPORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    # espera o postgres aceitar conexao antes de subir o container app
     healthcheck:
       test: pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}
       interval: 5s
       retries: 10
 
+  # container da API e da CLI; acessa o banco pelo host "db"
   app:
     build: .
     env_file: .env

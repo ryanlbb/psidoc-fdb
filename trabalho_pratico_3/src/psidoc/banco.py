@@ -5,6 +5,7 @@ from psidoc.erros import RegraViolada
 from psidoc.repositorios.banco import BancoRepositorio
 
 
+# tenta conectar no banco; se nao existir ainda, entra no postgres e cria
 def criar_banco(conninfo: str, nome: str) -> bool:
     try:
         with psycopg.connect(conninfo, dbname=nome):
@@ -22,6 +23,7 @@ def criar_banco(conninfo: str, nome: str) -> bool:
             return True
 
 
+# roda o esquema e as visoes numa transacao so (--recriar apaga tudo antes)
 def criar_esquema(conninfo: str, recriar: bool = False) -> None:
     try:
         with psycopg.connect(conninfo) as conn, conn.transaction():
@@ -40,6 +42,7 @@ def criar_esquema(conninfo: str, recriar: bool = False) -> None:
         ) from erro
 
 
+# carrega os dados de exemplo do TP2 numa transacao (--limpar zera antes)
 def povoar(conninfo: str, limpar: bool = False) -> dict[str, int]:
     with psycopg.connect(conninfo) as conn, conn.transaction():
         repo = BancoRepositorio(conn)

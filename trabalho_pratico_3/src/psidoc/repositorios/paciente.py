@@ -26,6 +26,7 @@ class PacienteRepositorio:
             cur.execute(sql_de("pac_por_id"), {"id": id})
             return cur.fetchone()
 
+    # busca paciente pelo cpf usando pac_por_cpf.sql
     def obter_por_cpf(self, cpf: str) -> Paciente | None:
         with self.conn.cursor(row_factory=self.rf) as cur:
             cur.execute(sql_de("pac_por_cpf"), {"cpf": cpf})
@@ -35,6 +36,7 @@ class PacienteRepositorio:
         linha = self.conn.execute(sql_de("pac_id_por_cpf"), {"cpf": cpf}).fetchone()
         return None if linha is None else linha[0]
 
+    # trava a linha do paciente com FOR UPDATE durante o agendamento
     def bloquear(self, id: int) -> tuple[int, bool] | None:
         return self.conn.execute(sql_de("pac_bloquear"), {"id": id}).fetchone()
 

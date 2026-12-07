@@ -24,6 +24,7 @@ class EspecialidadeRepositorio:
             cur.execute(sql_de("esp_por_id"), {"id": id})
             return cur.fetchone()
 
+    # roda esp_buscar.sql com filtro por nome (ILIKE) e limit/offset
     def buscar(
         self,
         *,

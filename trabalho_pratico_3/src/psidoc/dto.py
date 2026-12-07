@@ -57,11 +57,13 @@ class EnderecoNovo(BaseModel):
     cep: str
     complemento: Annotated[str | None, Field(max_length=60)] = None
 
+    # valida UF com 2 letras maiusculas
     @field_validator("estado")
     @classmethod
     def uf_valida(cls, v: str) -> str:
         return normalizar_uf(v)
 
+    # tira mascara do cep e confere se tem 8 digitos
     @field_validator("cep")
     @classmethod
     def cep_valido(cls, v: str) -> str:

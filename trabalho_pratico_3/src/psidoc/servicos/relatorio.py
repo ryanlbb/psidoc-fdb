@@ -64,6 +64,7 @@ class RelatorioServico:
         with transacao(self.pool) as conn:
             return RelatorioRepositorio(conn).psicologos_especialidades(nomes)
 
+    # valida min/max de agendamentos e roda o relatorio de ocupacao
     def ocupacao_janelas(
         self,
         *,

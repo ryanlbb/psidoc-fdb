@@ -23,6 +23,7 @@ CREATE TABLE endereco (
     CONSTRAINT ck_endereco_cep CHECK (cep ~ '^[0-9]{8}$')
 );
 
+-- tabela paciente com id IDENTITY, cpf unico e fk com on delete restrict
 CREATE TABLE paciente (
     id              BIGINT GENERATED ALWAYS AS IDENTITY,
     endereco_id     BIGINT       NOT NULL,

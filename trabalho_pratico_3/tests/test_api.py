@@ -36,6 +36,53 @@ def test_dados_invalidos_retorna_422_em_portugues(cliente):
     assert any("CPF deve ter 11 dígitos" in e for e in erros)
 
 
+@pytest.mark.parametrize(
+    ("metodo", "rota", "entrada", "mensagem"),
+    [
+        ("POST", "/especialidades", {"nome": []}, "body.nome: informe um texto"),
+        ("PATCH", "/enderecos/1", {"estado": None}, "body.estado: não pode ser nulo"),
+        ("PATCH", "/pacientes/4", {"nome": None}, "body.nome: não pode ser nulo"),
+        ("PATCH", "/agendamentos/26", {"hora_fim": None}, "body.hora_fim: não pode ser nulo"),
+        (
+            "PATCH",
+            "/agendamentos/26",
+            {"hora_inicio": "08:00-03:00"},
+            "body.hora_inicio: informe o horário local sem fuso (use HH:MM)",
+        ),
+        (
+            "POST",
+            "/agendamentos/26/atendimento",
+            {
+                "status_presenca": "PRESENTE",
+                "inicio_real": "2026-11-09T08:00:00-03:00",
+                "fim_real": "2026-11-09T08:50:00",
+            },
+            "body.fim_real: informe o fuso no horário (por exemplo, -03:00 ou Z)",
+        ),
+    ],
+)
+def test_api_rejeita_tipos_nulos_e_horarios_invalidos(cliente, metodo, rota, entrada, mensagem):
+    r = cliente.request(metodo, rota, json=entrada)
+    assert r.status_code == 422
+    assert r.json() == {"erros": [mensagem]}
+
+
+def test_patch_rejeita_campo_desconhecido_sem_gravar_outros_campos(cliente):
+    paciente = cliente.get("/pacientes/4").json()
+    r = cliente.patch("/pacientes/4", json={"nome": "Outro nome", "tefelone": "88"})
+    assert r.status_code == 422
+    assert r.json() == {"erros": ["body.tefelone: campo não permitido"]}
+    assert cliente.get("/pacientes/4").json() == paciente
+
+
+def test_patch_aceita_limpar_campo_opcional(cliente):
+    paciente = cliente.get("/pacientes/4").json()
+    assert paciente["telefone"] is not None
+    r = cliente.patch("/pacientes/4", json={"telefone": None})
+    assert r.status_code == 200
+    assert r.json() == {**paciente, "telefone": None}
+
+
 def test_inexistente_retorna_404(cliente):
     assert cliente.get("/pacientes/999").status_code == 404
     assert cliente.get("/pacientes/cpf/52998224725").status_code == 404

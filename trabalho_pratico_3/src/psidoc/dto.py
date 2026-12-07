@@ -3,11 +3,20 @@ from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    AwareDatetime,
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from psidoc.validacao import normalizar_cep, normalizar_cpf, normalizar_uf, validar_cpf
 
-ENTRADA = ConfigDict(frozen=True, str_strip_whitespace=True)
+ENTRADA = ConfigDict(extra="forbid", frozen=True, str_strip_whitespace=True)
 
 Id = Annotated[int, Field(gt=0)]
 Valor = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2)]
@@ -19,6 +28,23 @@ FormaPagamento = Literal["PIX", "CREDITO", "DEBITO", "DINHEIRO"]
 StatusPresenca = Literal["PRESENTE", "AUSENTE"]
 
 DATA_MINIMA_NASCIMENTO = date(1900, 1, 1)
+
+
+def rejeitar_nulo[T](valor: T | None) -> T:
+    if valor is None:
+        raise ValueError("não pode ser nulo")
+    return valor
+
+
+def validar_hora_local(valor: time) -> time:
+    if valor.tzinfo is not None:
+        raise ValueError("informe o horário local sem fuso (use HH:MM)")
+    return valor
+
+
+# O padrão interno None representa um campo omitido. Um null explícito é validado.
+type CampoParcial[T] = Annotated[T, BeforeValidator(rejeitar_nulo)]
+HoraLocal = Annotated[time, AfterValidator(validar_hora_local)]
 
 
 class EnderecoNovo(BaseModel):
@@ -45,23 +71,23 @@ class EnderecoNovo(BaseModel):
 class EnderecoAlteracao(BaseModel):
 
     model_config = ENTRADA
-    logradouro: Annotated[str | None, Field(min_length=1, max_length=120)] = None
-    numero: Annotated[str | None, Field(min_length=1, max_length=10)] = None
+    logradouro: CampoParcial[Annotated[str, Field(min_length=1, max_length=120)]] = None
+    numero: CampoParcial[Annotated[str, Field(min_length=1, max_length=10)]] = None
     complemento: Annotated[str | None, Field(max_length=60)] = None
-    bairro: Annotated[str | None, Field(min_length=1, max_length=80)] = None
-    municipio: Annotated[str | None, Field(min_length=1, max_length=80)] = None
-    estado: str | None = None
-    cep: str | None = None
+    bairro: CampoParcial[Annotated[str, Field(min_length=1, max_length=80)]] = None
+    municipio: CampoParcial[Annotated[str, Field(min_length=1, max_length=80)]] = None
+    estado: CampoParcial[str] = None
+    cep: CampoParcial[str] = None
 
     @field_validator("estado")
     @classmethod
-    def uf_valida(cls, v: str | None) -> str | None:
-        return None if v is None else normalizar_uf(v)
+    def uf_valida(cls, v: str) -> str:
+        return normalizar_uf(v)
 
     @field_validator("cep")
     @classmethod
-    def cep_valido(cls, v: str | None) -> str | None:
-        return None if v is None else normalizar_cep(v)
+    def cep_valido(cls, v: str) -> str:
+        return normalizar_cep(v)
 
 
 class EspecialidadeNova(BaseModel):
@@ -113,33 +139,31 @@ class PacienteNovo(BaseModel):
     @field_validator("data_nascimento")
     @classmethod
     def nascimento_valido(cls, v: date) -> date:
-        if v < DATA_MINIMA_NASCIMENTO:
-            raise ValueError("data de nascimento não pode ser anterior a 1900-01-01")
-        if v > date.today():
-            raise ValueError("data de nascimento não pode estar no futuro")
-        return v
+        return validar_nascimento(v)
+
+
+def validar_nascimento(valor: date) -> date:
+    if valor < DATA_MINIMA_NASCIMENTO:
+        raise ValueError("data de nascimento não pode ser anterior a 1900-01-01")
+    if valor > date.today():
+        raise ValueError("data de nascimento não pode estar no futuro")
+    return valor
 
 
 class PacienteAlteracao(BaseModel):
 
     model_config = ENTRADA
-    endereco_id: Id | None = None
-    nome: Annotated[str | None, Field(min_length=1, max_length=120)] = None
-    data_nascimento: date | None = None
+    endereco_id: CampoParcial[Id] = None
+    nome: CampoParcial[Annotated[str, Field(min_length=1, max_length=120)]] = None
+    data_nascimento: CampoParcial[date] = None
     telefone: Annotated[str | None, Field(max_length=20)] = None
-    esta_ativo: bool | None = None
-    genero: Genero | None = None
+    esta_ativo: CampoParcial[bool] = None
+    genero: CampoParcial[Genero] = None
 
     @field_validator("data_nascimento")
     @classmethod
-    def nascimento_valido(cls, v: date | None) -> date | None:
-        if v is None:
-            return None
-        if v < DATA_MINIMA_NASCIMENTO:
-            raise ValueError("data de nascimento não pode ser anterior a 1900-01-01")
-        if v > date.today():
-            raise ValueError("data de nascimento não pode estar no futuro")
-        return v
+    def nascimento_valido(cls, v: date) -> date:
+        return validar_nascimento(v)
 
 
 class AgendamentoNovo(BaseModel):
@@ -149,8 +173,8 @@ class AgendamentoNovo(BaseModel):
     vinculo_especialidade_id: Id
     valor_cobrado: Valor
     data_agendamento: date
-    hora_inicio: time
-    hora_fim: time
+    hora_inicio: HoraLocal
+    hora_fim: HoraLocal
     forma_pagamento: FormaPagamento
     quantidade_parcelas: Parcelas = 1
 
@@ -166,12 +190,12 @@ class AgendamentoNovo(BaseModel):
 class AgendamentoAlteracao(BaseModel):
 
     model_config = ENTRADA
-    disponibilidade_id: Id | None = None
-    vinculo_especialidade_id: Id | None = None
-    valor_cobrado: Valor | None = None
-    data_agendamento: date | None = None
-    hora_inicio: time | None = None
-    hora_fim: time | None = None
+    disponibilidade_id: CampoParcial[Id] = None
+    vinculo_especialidade_id: CampoParcial[Id] = None
+    valor_cobrado: CampoParcial[Valor] = None
+    data_agendamento: CampoParcial[date] = None
+    hora_inicio: CampoParcial[HoraLocal] = None
+    hora_fim: CampoParcial[HoraLocal] = None
 
     @model_validator(mode="after")
     def conferir_horario(self) -> "AgendamentoAlteracao":
@@ -188,8 +212,8 @@ class AtendimentoNovo(BaseModel):
 
     model_config = ENTRADA
     status_presenca: StatusPresenca
-    inicio_real: datetime | None = None
-    fim_real: datetime | None = None
+    inicio_real: AwareDatetime | None = None
+    fim_real: AwareDatetime | None = None
     justificativa_falta: Annotated[str | None, Field(max_length=255)] = None
     texto_evolucao: Annotated[str | None, Field(min_length=1)] = None
     marcar_pago: bool = False
@@ -199,10 +223,14 @@ class AtendimentoNovo(BaseModel):
         if self.status_presenca == "PRESENTE":
             if self.inicio_real is None or self.fim_real is None:
                 raise ValueError("inicio_real e fim_real são obrigatórios quando status é PRESENTE")
-            if self.fim_real < self.inicio_real:
-                raise ValueError("fim_real não pode ser anterior a inicio_real")
             if self.justificativa_falta is not None:
                 raise ValueError("justificativa_falta só deve ser informada quando AUSENTE")
+        if (
+            self.inicio_real is not None
+            and self.fim_real is not None
+            and self.fim_real < self.inicio_real
+        ):
+            raise ValueError("fim_real não pode ser anterior a inicio_real")
         return self
 
 

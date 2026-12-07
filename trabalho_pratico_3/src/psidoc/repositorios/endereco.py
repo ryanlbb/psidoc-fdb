@@ -35,21 +35,15 @@ class EnderecoRepositorio:
         limite: int = 20,
         offset: int = 0,
     ) -> list[Endereco]:
-        conds = []
-        params: dict = {"lim": limite, "off": offset}
-        if municipio:
-            conds.append(sql.SQL("municipio ILIKE %(municipio)s"))
-            params["municipio"] = "%" + escapar_like(municipio) + "%"
-        if estado:
-            conds.append(sql.SQL("estado = %(estado)s"))
-            params["estado"] = estado
-        if bairro:
-            conds.append(sql.SQL("bairro ILIKE %(bairro)s"))
-            params["bairro"] = "%" + escapar_like(bairro) + "%"
-        where = sql.SQL(" AND ").join(conds) if conds else sql.SQL("TRUE")
-        q = sql.SQL(sql_de("end_buscar")).format(where=where)
+        params = {
+            "municipio": f"%{escapar_like(municipio)}%" if municipio else None,
+            "estado": estado or None,
+            "bairro": f"%{escapar_like(bairro)}%" if bairro else None,
+            "lim": limite,
+            "off": offset,
+        }
         with self.conn.cursor(row_factory=self.rf) as cur:
-            return cur.execute(q, params).fetchall()
+            return cur.execute(sql_de("end_buscar"), params).fetchall()
 
     def atualizar(self, id: int, mudancas: dict) -> Endereco | None:
         if not mudancas or mudancas.keys() - EDITAVEIS:

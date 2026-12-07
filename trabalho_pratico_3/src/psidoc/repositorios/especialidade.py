@@ -31,15 +31,13 @@ class EspecialidadeRepositorio:
         limite: int = 20,
         offset: int = 0,
     ) -> list[Especialidade]:
-        conds = []
-        params: dict = {"lim": limite, "off": offset}
-        if nome:
-            conds.append(sql.SQL("nome ILIKE %(nome)s"))
-            params["nome"] = "%" + escapar_like(nome) + "%"
-        where = sql.SQL(" AND ").join(conds) if conds else sql.SQL("TRUE")
-        q = sql.SQL(sql_de("esp_buscar")).format(where=where)
+        params = {
+            "nome": f"%{escapar_like(nome)}%" if nome else None,
+            "lim": limite,
+            "off": offset,
+        }
         with self.conn.cursor(row_factory=self.rf) as cur:
-            return cur.execute(q, params).fetchall()
+            return cur.execute(sql_de("esp_buscar"), params).fetchall()
 
     def atualizar(self, id: int, mudancas: dict) -> Especialidade | None:
         if not mudancas or mudancas.keys() - EDITAVEIS:

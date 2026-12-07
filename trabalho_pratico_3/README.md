@@ -29,19 +29,28 @@ Se estiver usando banco na nuvem (Neon, Supabase, RDS), adicione `PGSSLMODE=requ
 
 ## Criação do esquema e povoamento
 
-Com o PostgreSQL rodando:
+Para um PostgreSQL local vazio, um administrador pode executar os comandos abaixo no `psql` conectado ao banco `postgres`. O comando `\password` solicita a senha de forma interativa. Use essa mesma senha no `.env`.
+
+```sql
+CREATE ROLE psidoc_app LOGIN;
+\password psidoc_app
+CREATE DATABASE psidoc OWNER psidoc_app;
+```
+
+Em um banco já provisionado, por exemplo na nuvem, o usuário da aplicação deve ter acesso ao banco e privilégios `USAGE` e `CREATE` no esquema de destino. Use o mesmo usuário para criar o esquema e povoar o banco, pois o povoamento também ajusta as sequências das tabelas. No Docker, o Compose provisiona o banco e o usuário do `.env`.
 
 ```bash
 uv run psidoc banco criar
 uv run psidoc banco povoar
 ```
 
-- `banco criar` cria o banco (se ainda não existir) e aplica tabelas, restrições, triggers e visões numa única transação. Se o esquema já existir, ele avisa e não sobrescreve; para apagar e recriar, use `uv run psidoc banco criar --recriar`.
-- `banco povoar` insere os dados iniciais do TP2 numa única transação (uso opcional). Se já houver dados, use `uv run psidoc banco povoar --limpar` para substituir.
+- `banco criar` aplica tabelas, restrições, triggers e visões numa única transação. Se o banco ainda precisar ser provisionado, o comando exige conexão ao banco administrativo `postgres` e privilégio `CREATEDB`. Essa criação ocorre antes da transação do esquema.
+- O comando preserva objetos preexistentes por padrão. `uv run psidoc banco criar --recriar` apaga os objetos e dados do PsiDoc e recria o esquema.
+- `banco povoar` insere os dados iniciais do TP2 e ajusta as sequências numa única transação. A carga é opcional. Em um banco com dados, `uv run psidoc banco povoar --limpar` substitui os dados pelos exemplos.
 
 ## Usando com Docker
 
-O `compose.yaml` sobe dois serviços: `db` (PostgreSQL 17 com volume `pgdata`) e `app` (imagem construída pelo `Dockerfile` com `uv` a partir do `uv.lock`). O serviço `app` só inicia depois que o `db` passa no healthcheck (`pg_isready`) e acessa o banco pelo nome `db`.
+O `compose.yaml` sobe `db` (PostgreSQL 17 com volume `pgdata`) e `app` (imagem construída pelo `Dockerfile` com `uv` a partir do `uv.lock`). O serviço `app` acessa o banco pelo nome `db` e inicia depois que o `pg_isready` confirma conexão TCP.
 
 ```bash
 cp .env.example .env                  # ajuste o PGPASSWORD
@@ -138,6 +147,20 @@ uv run fastapi dev src/psidoc/api.py
 
 A documentação automática fica em `http://127.0.0.1:8000/docs`.
 
+Depois do povoamento, consulte a primeira especialidade.
+
+```bash
+curl -i http://127.0.0.1:8000/especialidades/1
+```
+
+A API retorna HTTP 200 com o seguinte JSON.
+
+```json
+{"id": 1, "nome": "Psicologia Clínica"}
+```
+
+Os horários planejados usam o horário local sem fuso, como `08:00`. Informe o fuso nos horários de início e fim do atendimento, como `2026-11-09T08:00:00-03:00`. Em um `PATCH`, omita campos que devem manter seu valor. Use `null` para limpar campos opcionais, como o telefone do paciente.
+
 Rotas disponíveis:
 - `POST`, `GET /enderecos` e `GET`, `PATCH`, `DELETE /enderecos/{id}`
 - `POST`, `GET /especialidades` e `GET`, `PATCH`, `DELETE /especialidades/{id}`
@@ -171,15 +194,16 @@ trabalho_pratico_3/
 │   ├── banco.py / sql/          # criação do esquema e carga do TP2
 │   ├── dto.py / validacao.py    # modelos Pydantic (entrada) e dataclasses (saída)
 │   ├── erros.py / mensagens.py  # tradução de erros do banco e Pydantic
-│   ├── consultas/               # arquivos .sql das operações e relatórios
+│   ├── consultas/               # arquivos .sql das operações, administração e relatórios
 │   ├── repositorios/            # execução de SQL e mapeamento
 │   └── servicos/                # regras de negócio e controle de transação
 └── tests/
 ```
 
 Decisões principais:
-- **Chaves substitutas:** trocamos os UUIDs do TP2 por `BIGINT GENERATED ALWAYS AS IDENTITY`, mantendo as chaves naturais como `UNIQUE` (`cpf`, `email`, `numero_crp`, `especialidade.nome`). Os IDs iniciais `1..N` são preservados na carga com `OVERRIDING SYSTEM VALUE` e `setval`.
+- **Chaves substitutas.** Trocamos os UUIDs do TP2 por `BIGINT GENERATED ALWAYS AS IDENTITY` e mantivemos as chaves naturais como `UNIQUE` (`cpf`, `email`, `numero_crp`, `especialidade.nome`). A carga insere os IDs iniciais com `OVERRIDING SYSTEM VALUE` e reinicia as sequências com `ALTER SEQUENCE ... RESTART` na mesma transação.
 - **Portabilidade:** removemos `CREATE DATABASE`, `\connect` e `CREATE ROLE` de `01_esquema.sql` para que o mesmo script funcione no Docker, local ou na nuvem.
 - **Erros do banco:** todas as constraints e os triggers PL/pgSQL usam nomes explícitos, mapeados para mensagens em português em `erros.py` (incluindo `RestrictViolation` para `ON DELETE RESTRICT`).
 - **Operações transacionais:** além de agendar consulta + gerar cobrança (`criar`), também implementamos `cancelar` (cancela agendamento e remove cobrança pendente) e `registrar_atendimento` (conclui consulta, registra sessão, evolução e quita pagamento numa única transação).
+- **Sobreposição de horários.** A criação e a alteração de agendamentos bloqueiam as linhas do paciente e do psicólogo nessa ordem. Depois dos bloqueios, os serviços conferem os horários novamente antes de gravar.
 - **Junções externas:** os relatórios `ocupacao-janelas`, `resumo-especialidades`, `faturamento-psicologos` e `menores-responsaveis` usam `LEFT JOIN`, `GROUP BY` e `HAVING` para incluir registros sem associação (como janelas ociosas e especialidades sem consultas).

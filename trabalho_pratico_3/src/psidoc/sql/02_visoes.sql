@@ -1,4 +1,4 @@
-CREATE OR REPLACE VIEW v_paciente_detalhado AS
+CREATE VIEW v_paciente_detalhado AS
 SELECT p.id,
        p.cpf,
        p.nome,
@@ -14,7 +14,7 @@ SELECT p.id,
   JOIN endereco e ON e.id = p.endereco_id
   LEFT JOIN prontuario pr ON pr.paciente_id = p.id;
 
-CREATE OR REPLACE VIEW v_agenda_detalhada AS
+CREATE VIEW v_agenda_detalhada AS
 SELECT a.id                         AS agendamento_id,
        a.data_agendamento,
        d.dia_semana::TEXT           AS dia_semana,
@@ -55,7 +55,7 @@ SELECT a.id                         AS agendamento_id,
 COMMENT ON VIEW v_agenda_detalhada IS
     'Agenda completa: agendamento + paciente + psicólogo + especialidade + sessão + evolução + pagamento.';
 
-CREATE OR REPLACE VIEW v_financeiro_mensal_psicologo AS
+CREATE VIEW v_financeiro_mensal_psicologo AS
 SELECT v.psicologo_id,
        v.psicologo,
        date_trunc('month', v.data_agendamento)::DATE                                     AS mes_referencia,

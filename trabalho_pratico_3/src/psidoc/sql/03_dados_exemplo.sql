@@ -353,16 +353,24 @@ UPDATE paciente
    SET telefone = '(88) 99999-0014'
  WHERE id = 14;
 
-SELECT setval(pg_get_serial_sequence('usuario', 'id'), (SELECT MAX(id) FROM usuario));
-SELECT setval(pg_get_serial_sequence('especialidade', 'id'), (SELECT MAX(id) FROM especialidade));
-SELECT setval(pg_get_serial_sequence('vinculo_especialidade_psicologo', 'id'), (SELECT MAX(id) FROM vinculo_especialidade_psicologo));
-SELECT setval(pg_get_serial_sequence('disponibilidade_agenda', 'id'), (SELECT MAX(id) FROM disponibilidade_agenda));
-SELECT setval(pg_get_serial_sequence('endereco', 'id'), (SELECT MAX(id) FROM endereco));
-SELECT setval(pg_get_serial_sequence('paciente', 'id'), (SELECT MAX(id) FROM paciente));
-SELECT setval(pg_get_serial_sequence('prontuario', 'id'), (SELECT MAX(id) FROM prontuario));
-SELECT setval(pg_get_serial_sequence('responsavel_legal', 'id'), (SELECT MAX(id) FROM responsavel_legal));
-SELECT setval(pg_get_serial_sequence('vinculo_psicologo_paciente', 'id'), (SELECT MAX(id) FROM vinculo_psicologo_paciente));
-SELECT setval(pg_get_serial_sequence('agendamento', 'id'), (SELECT MAX(id) FROM agendamento));
-SELECT setval(pg_get_serial_sequence('pagamento', 'id'), (SELECT MAX(id) FROM pagamento));
-SELECT setval(pg_get_serial_sequence('sessao_atendimento', 'id'), (SELECT MAX(id) FROM sessao_atendimento));
-SELECT setval(pg_get_serial_sequence('evolucao_psicologica', 'id'), (SELECT MAX(id) FROM evolucao_psicologica));
+DO $$
+DECLARE
+    tabela TEXT;
+    proximo_id BIGINT;
+BEGIN
+    FOREACH tabela IN ARRAY ARRAY[
+        'usuario', 'especialidade', 'vinculo_especialidade_psicologo',
+        'disponibilidade_agenda', 'endereco', 'paciente', 'prontuario',
+        'responsavel_legal', 'vinculo_psicologo_paciente', 'agendamento',
+        'pagamento', 'sessao_atendimento', 'evolucao_psicologica'
+    ]
+    LOOP
+        EXECUTE format('SELECT COALESCE(MAX(id), 0) + 1 FROM %I', tabela) INTO proximo_id;
+        EXECUTE format(
+            'ALTER SEQUENCE %s RESTART WITH %s',
+            pg_get_serial_sequence(tabela, 'id')::regclass,
+            proximo_id
+        );
+    END LOOP;
+END;
+$$;

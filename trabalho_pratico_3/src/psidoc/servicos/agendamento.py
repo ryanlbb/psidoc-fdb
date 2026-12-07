@@ -51,7 +51,8 @@ class AgendamentoServico:
                     "cobrança(s) atrasada(s) em aberto; regularize antes de agendar"
                 )
 
-            psi = ag_repo.psicologo_da_disponibilidade(novo.disponibilidade_id)
+            # Cadastros e alterações bloqueiam o paciente antes do psicólogo.
+            psi = ag_repo.bloquear_psicologo(novo.disponibilidade_id)
             if psi is None:
                 raise ReferenciaInvalida("Disponibilidade de agenda informada não existe")
             psicologo_id, psicologo_ativo = psi
@@ -154,7 +155,8 @@ class AgendamentoServico:
             if nova_fim <= nova_ini:
                 raise DadosInvalidos("hora_fim deve ser posterior a hora_inicio")
 
-            psi = ag_repo.psicologo_da_disponibilidade(nova_disp)
+            PacienteRepositorio(conn).bloquear(atual["paciente_id"])
+            psi = ag_repo.bloquear_psicologo(nova_disp)
             if psi is None:
                 raise ReferenciaInvalida("Disponibilidade de agenda informada não existe")
             psicologo_id, psicologo_ativo = psi

@@ -1,8 +1,13 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, time
 from decimal import Decimal
+from threading import Event
+from time import monotonic, sleep
 
+import psycopg
 import pytest
 
+from psidoc.config import carregar
 from psidoc.dto import (
     AgendamentoAlteracao,
     AgendamentoNovo,
@@ -146,6 +151,85 @@ def test_agendar_consulta_cria_agendamento_e_pagamento_atomicamente(servicos):
     assert criado.forma_pagamento == "CREDITO"
     assert criado.quantidade_parcelas == 2
     assert criado.status_pagamento == "PENDENTE"
+
+
+@pytest.mark.parametrize("remarcar", [False, True], ids=["criar", "atualizar"])
+def test_psicologo_nao_aceita_horarios_sobrepostos_concorrentes(servicos, monkeypatch, remarcar):
+    primeira_insercao = Event()
+    liberar_commit = Event()
+    segunda_tentativa = Event()
+    segunda_conexao = None
+    criar_pagamento = AgendamentoRepositorio.inserir_pagamento
+    bloquear_psicologo = AgendamentoRepositorio.bloquear_psicologo
+
+    def aguardar_commit(self, **kwargs):
+        if kwargs["agendamento_id"] == 33:
+            primeira_insercao.set()
+            assert liberar_commit.wait(timeout=10)
+        return criar_pagamento(self, **kwargs)
+
+    def observar_segunda_tentativa(self, disponibilidade_id):
+        nonlocal segunda_conexao
+        if primeira_insercao.is_set():
+            segunda_conexao = self.conn.info.backend_pid
+            segunda_tentativa.set()
+        return bloquear_psicologo(self, disponibilidade_id)
+
+    monkeypatch.setattr(AgendamentoRepositorio, "inserir_pagamento", aguardar_commit)
+    monkeypatch.setattr(AgendamentoRepositorio, "bloquear_psicologo", observar_segunda_tentativa)
+    dia = date(2026, 11, 16)
+
+    def criar(paciente_id, inicio, fim):
+        return servicos.agendamentos.criar(
+            AgendamentoNovo(
+                paciente=PacienteRef(id=paciente_id),
+                disponibilidade_id=1,
+                vinculo_especialidade_id=1,
+                valor_cobrado=Decimal("180.00"),
+                data_agendamento=dia,
+                hora_inicio=inicio,
+                hora_fim=fim,
+                forma_pagamento="PIX",
+            )
+        )
+
+    def concorrer():
+        inicio, fim = time(10, 30), time(11, 20)
+        if remarcar:
+            return servicos.agendamentos.atualizar(
+                27,
+                AgendamentoAlteracao(
+                    disponibilidade_id=1, data_agendamento=dia, hora_inicio=inicio, hora_fim=fim
+                ),
+            )
+        return criar(5, inicio, fim)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        primeira = executor.submit(criar, 4, time(10), time(10, 50))
+        try:
+            assert primeira_insercao.wait(timeout=5)
+            segunda = executor.submit(concorrer)
+            assert segunda_tentativa.wait(timeout=5)
+            with psycopg.connect(carregar().conninfo, autocommit=True) as conn:
+                prazo = monotonic() + 5
+                while monotonic() < prazo and not segunda.done():
+                    (bloqueada,) = conn.execute(
+                        "SELECT cardinality(pg_blocking_pids(%s)) > 0", (segunda_conexao,)
+                    ).fetchone()
+                    if bloqueada:
+                        break
+                    sleep(0.01)
+                else:
+                    pytest.fail("A segunda gravação deveria aguardar a primeira transação")
+        finally:
+            liberar_commit.set()
+        assert primeira.result(timeout=5).status_pagamento == "PENDENTE"
+        with pytest.raises(RegraViolada, match="Psicólogo.*horário sobreposto"):
+            segunda.result(timeout=5)
+
+    assert len(servicos.agendamentos.listar(data_inicio=dia, data_fim=dia)) == 1
+    if remarcar:
+        assert servicos.agendamentos.obter(27).data_agendamento == date(2026, 11, 11)
 
 
 def test_agendar_rejeita_paciente_inativo(servicos):

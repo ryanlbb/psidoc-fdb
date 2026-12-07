@@ -48,24 +48,16 @@ class PacienteRepositorio:
         limite: int = 20,
         offset: int = 0,
     ) -> list[PacienteResumo]:
-        conds = []
-        params: dict = {"lim": limite, "off": offset}
-        if nome:
-            conds.append(sql.SQL("nome ILIKE %(nome)s"))
-            params["nome"] = "%" + escapar_like(nome) + "%"
-        if municipio:
-            conds.append(sql.SQL("municipio ILIKE %(municipio)s"))
-            params["municipio"] = "%" + escapar_like(municipio) + "%"
-        if genero is not None:
-            conds.append(sql.SQL("genero = %(genero)s"))
-            params["genero"] = genero
-        if esta_ativo is not None:
-            conds.append(sql.SQL("esta_ativo = %(esta_ativo)s"))
-            params["esta_ativo"] = esta_ativo
-        where = sql.SQL(" AND ").join(conds) if conds else sql.SQL("TRUE")
-        q = sql.SQL(sql_de("pac_buscar")).format(where=where)
+        params = {
+            "nome": f"%{escapar_like(nome)}%" if nome else None,
+            "municipio": f"%{escapar_like(municipio)}%" if municipio else None,
+            "genero": genero,
+            "esta_ativo": esta_ativo,
+            "lim": limite,
+            "off": offset,
+        }
         with self.conn.cursor(row_factory=class_row(PacienteResumo)) as cur:
-            return cur.execute(q, params).fetchall()
+            return cur.execute(sql_de("pac_buscar"), params).fetchall()
 
     def atualizar(self, id: int, mudancas: dict) -> Paciente | None:
         if not mudancas or mudancas.keys() - EDITAVEIS:

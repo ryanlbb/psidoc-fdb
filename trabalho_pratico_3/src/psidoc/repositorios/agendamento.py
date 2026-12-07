@@ -87,27 +87,17 @@ class AgendamentoRepositorio:
         limite: int = 20,
         offset: int = 0,
     ) -> list[AgendamentoDetalhe]:
-        conds = []
-        params: dict = {"lim": limite, "off": offset}
-        if paciente_id is not None:
-            conds.append(sql.SQL("paciente_id = %(paciente_id)s"))
-            params["paciente_id"] = paciente_id
-        if psicologo_id is not None:
-            conds.append(sql.SQL("psicologo_id = %(psicologo_id)s"))
-            params["psicologo_id"] = psicologo_id
-        if status is not None:
-            conds.append(sql.SQL("status_agendamento = %(status)s"))
-            params["status"] = status
-        if data_inicio is not None:
-            conds.append(sql.SQL("data_agendamento >= %(data_inicio)s"))
-            params["data_inicio"] = data_inicio
-        if data_fim is not None:
-            conds.append(sql.SQL("data_agendamento <= %(data_fim)s"))
-            params["data_fim"] = data_fim
-        where = sql.SQL(" AND ").join(conds) if conds else sql.SQL("TRUE")
-        q = sql.SQL(sql_de("ag_buscar")).format(where=where)
+        params = {
+            "paciente_id": paciente_id,
+            "psicologo_id": psicologo_id,
+            "status": status,
+            "data_inicio": data_inicio,
+            "data_fim": data_fim,
+            "lim": limite,
+            "off": offset,
+        }
         with self.conn.cursor(row_factory=self.rf) as cur:
-            return cur.execute(q, params).fetchall()
+            return cur.execute(sql_de("ag_buscar"), params).fetchall()
 
     def contar_atrasados_paciente(self, paciente_id: int) -> int:
         (qtd,) = self.conn.execute(
@@ -115,7 +105,7 @@ class AgendamentoRepositorio:
         ).fetchone()
         return qtd
 
-    def psicologo_da_disponibilidade(self, disponibilidade_id: int) -> tuple[int, bool] | None:
+    def bloquear_psicologo(self, disponibilidade_id: int) -> tuple[int, bool] | None:
         return self.conn.execute(
             sql_de("ag_psicologo_disponibilidade"),
             {"disponibilidade_id": disponibilidade_id},
